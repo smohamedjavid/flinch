@@ -120,6 +120,14 @@ def afterwards(pool, created, base_price):
     return {"h6": at(6), "h24": at(24), "h48": at(48)}
 
 
+FLOOR = 0.00001
+
+
+def rel(price, base):
+    """Price as a multiple of the first price, kept above a tiny floor."""
+    return max(FLOOR, round(price / base, 5))
+
+
 def bake(pool, hint=None):
     info = get(f"/networks/solana/pools/{pool}?include=base_token,dex")
     if not info:
@@ -152,7 +160,8 @@ def bake(pool, hint=None):
         "token": {"name": token.get("name"), "symbol": token.get("symbol"), "address": token.get("address")},
         "dex": dex,
         # Prices are multiples of the first price, so the file does not give the token away by its price.
-        "candles": [[round(o / base, 5), round(h / base, 5), round(l / base, 5), round(c / base, 5), round(v, 2)] for o, h, l, c, v in rows],
+        # Never zero: a token that goes to nothing still has a price the game can divide by.
+        "candles": [[rel(o, base), rel(h, base), rel(l, base), rel(c, base), round(v, 2)] for o, h, l, c, v in rows],
         "hour": {"end": round(rows[-1][3] / base, 4), "high": round(high / base, 4), "low": round(low / base, 4), "volume_usd": round(volume, 2), "active_minutes": active},
         "after": after,
         "today": {"checked": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "liquidity_usd": round(reserve_now, 2), "volume_24h_usd": round(volume_day, 2)},
