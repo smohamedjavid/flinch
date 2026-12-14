@@ -14,21 +14,8 @@ export default function WalletLayout() {
         ...navigationHeaderOptions,
       }}
     >
-      <Stack.Screen
-        name="index"
-        options={{
-          headerRight: () => <ClusterUiSelect contentWidth={280} triggerClassName="min-w-36 rounded-xl px-3 py-2" />,
-          headerTitle: () => (
-            <ShellUiHeaderTitle
-              foregroundColor={foregroundColor}
-              icon="wallet-outline"
-              tintColor={tintColor}
-              title="Wallet"
-            />
-          ),
-          title: 'Wallet',
-        }}
-      />
+      {/* The wallet screen draws its own heading in the game's look. */}
+      <Stack.Screen name="index" options={{ headerShown: false, title: 'Wallet' }} />
       <Stack.Screen
         name="activity"
         options={{

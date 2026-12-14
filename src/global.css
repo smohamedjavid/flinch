@@ -3,3 +3,27 @@
 
 @import 'heroui-native/styles';
 @source '../node_modules/heroui-native/lib';
+
+/* Flinch palette over the template's components: ink buttons on paper, square corners, no blue. */
+@layer theme {
+  :root {
+    --radius: 0rem;
+    --field-radius: 0rem;
+
+    @variant light {
+      --background: #eef0ec;
+      --foreground: #15181d;
+      --surface: #eef0ec;
+      --accent: #15181d;
+      --accent-foreground: #eef0ec;
+    }
+
+    @variant dark {
+      --background: #15181d;
+      --foreground: #eef0ec;
+      --surface: #15181d;
+      --accent: #eef0ec;
+      --accent-foreground: #15181d;
+    }
+  }
+}

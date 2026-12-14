@@ -41,3 +41,9 @@ app-example
 # generated native folders
 /ios
 /android
+
+# round baking: caches and logs
+server/*.log
+server/tried.json
+server/candidates*.jsonl
+server/__pycache__/
