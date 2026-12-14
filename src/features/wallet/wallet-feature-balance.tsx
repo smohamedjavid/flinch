@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import type { Lamports } from '@solana/kit'
 import { Account } from '@wallet-ui/react-native-kit'
 import { Card } from 'heroui-native/card'
 import { Pressable, Text, View } from 'react-native'
@@ -7,20 +6,8 @@ import { Pressable, Text, View } from 'react-native'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useGetBalance } from '@/features/wallet/data-access/use-get-balance'
 import { formatError } from './util/format-error'
+import { formatLamports } from './util/format-lamports'
 import { WalletUiStatusAlert } from './ui/wallet-ui-status-alert'
-
-export const LAMPORTS_PER_SOL = 1_000_000_000n
-function formatLamports(lamports: Lamports) {
-  const fractional = lamports % LAMPORTS_PER_SOL
-  const whole = lamports / LAMPORTS_PER_SOL
-
-  if (fractional === 0n) {
-    return `${whole.toLocaleString()} SOL`
-  }
-
-  const fractionalDisplay = fractional.toString().padStart(9, '0').replace(/0+$/, '')
-  return `${whole.toLocaleString()}.${fractionalDisplay} SOL`
-}
 
 export function WalletFeatureBalance({ account }: { account: Account }) {
   const balance = useGetBalance(account.address)

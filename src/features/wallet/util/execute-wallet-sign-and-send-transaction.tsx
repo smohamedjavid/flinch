@@ -9,6 +9,7 @@ import {
   getBase58Decoder,
   getBase64Decoder,
   getCompiledTransactionMessageEncoder,
+  type Instruction,
   pipe,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
@@ -24,11 +25,14 @@ export async function executeWalletSignAndSendTransaction({
   client,
   text,
   getTransactionSigner,
+  instruction,
 }: {
   account: Account
   client: SolanaClient
   text: string
   getTransactionSigner: (address: Address, minContextSlot: bigint) => TransactionSendingSigner
+  /** The instruction to send. Defaults to a memo carrying `text`. */
+  instruction?: Instruction
 }) {
   const {
     context: { slot: minContextSlot },
@@ -40,7 +44,7 @@ export async function executeWalletSignAndSendTransaction({
     (transactionMessage) => setTransactionMessageFeePayerSigner(transactionSigner, transactionMessage),
     (transactionMessage) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, transactionMessage),
     (transactionMessage) =>
-      appendTransactionMessageInstruction(getAddMemoInstruction({ memo: text }), transactionMessage),
+      appendTransactionMessageInstruction(instruction ?? getAddMemoInstruction({ memo: text }), transactionMessage),
   )
 
   assertIsTransactionMessageWithSingleSendingSigner(message)
