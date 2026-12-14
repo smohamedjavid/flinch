@@ -1,63 +1,109 @@
-# flinch
+# Flinch
 
-This is an [Expo](https://expo.dev) development-client app template for Solana Mobile wallets. It uses
-[@solana/kit](https://www.solanakit.com/) and [@wallet-ui/react-native-kit](https://wallet-ui.dev/) to connect to a
-mobile wallet, read account state, and run example wallet actions.
+A one-thumb game for the Solana Seeker. Each round replays the real first hour of a real Solana token in 60 seconds,
+with the name hidden. Press and hold to buy, lift to sell. Then the token is named and you see what happened to it
+afterwards, next to what you did.
 
-## Technologies
+It is for people who trade new tokens on their phone and want to know, without risking money, how they behave when a
+chart moves fast: do they sell the first dip, hold the losers, chase the second leg.
 
-- [@solana/kit](https://www.solanakit.com/)
-- [@wallet-ui/react-native-kit](https://wallet-ui.dev/)
-- [Expo](https://expo.dev)
-- [HeroUI Native](https://heroui.com/docs/native)
-- [Uniwind](https://uniwind.dev/) (Tailwind CSS for React Native)
+Data by CoinGecko API.
 
-## Included wallet flows
+## Try it in 90 seconds
 
-- Connect and disconnect a mobile wallet.
-- Read the connected account balance and recent activity for the selected cluster.
-- Show the connected wallet's primary `.skr` domain and a "Seeker verified" badge when it holds a Seeker Genesis Token.
-- Sign a message with the connected account.
-- Sign a memo transaction.
-- Sign a Solana Sign-In payload.
-- Sign and submit a memo transaction after checking the connected account can pay the transaction fee.
+1. Install the APK on an Android phone (built for arm64; a Seeker works, so does any recent Android phone).
+2. Open Flinch and press **Play today's token**. No account, no wallet and no network are needed to play.
+3. Hold the big pad to buy with all of your $100 of pretend cash. Lift to sell. The pad turns yellow while you hold and
+   the phone ticks on every candle.
+4. After 60 seconds you get the reveal: the token's name, where it launched, where it was 6 and 24 hours later, whether
+   it still trades today, and your result next to "held the whole hour" and "never touched it".
+5. Optional, on the reveal screen: connect a wallet and press **Sign this result**. This is free and works with an
+   empty wallet. **Post to today's board** puts the result on Solana (see below).
 
-## Get started
+After ten rounds the Record tab shows a report on how you play: how long you hold losers against winners, how often you
+buy back in, and how often you sold the bottom.
 
-1. Install dependencies.
+## Why it only makes sense on a phone
 
-   ```bash
-   npm install
-   ```
+The whole game is one gesture: thumb down is "in", thumb up is "out". There is no order form and nothing to read while
+the round runs. The phone ticks on each candle and thumps on a move of more than 10%, so you can feel a dump before
+you have read it. A daily round takes one minute, standing up.
 
-2. Build and run the Android development client.
+## Where the data comes from
 
-   ```bash
-   npm run android
-   ```
+Every round is real history from the CoinGecko onchain API (GeckoTerminal endpoints). Nothing is simulated.
 
-This template depends on native modules and `expo-dev-client`, so use a development build instead of Expo Go.
+| Step | Script | Endpoint |
+| --- | --- | --- |
+| Record pools as they are created | `server/record.py` | `/networks/solana/new_pools` |
+| Keep the ones that traded | `server/pick.py` | `/networks/solana/pools/multi/{addresses}` |
+| First hour, minute by minute | `server/bake.py` | `/networks/solana/pools/{pool}/ohlcv/minute` |
+| Price 6, 24 and 48 hours later | `server/bake.py` | `/networks/solana/pools/{pool}/ohlcv/hour` |
+| Token name, exchange, liquidity and volume today | `server/bake.py` | `/networks/solana/pools/{pool}` |
 
-You can start developing by editing the files inside the `src` directory. Expo Router routes live in `src/app`, and
-feature code lives in `src/features`.
+The phone never calls CoinGecko. The scripts run on a computer and write small JSON files, which ship inside the app.
+Playing costs no API credits, and an API key, if one is used, never leaves the machine that runs the scripts
+(`COINGECKO_API_KEY` in the environment; without it the scripts use the public host, slowly).
 
-## Wallet and network notes
+### How rounds are chosen
 
-- Devnet and Testnet have default RPC URLs. Localhost and Mainnet are disabled until you add an RPC URL in
-  Settings > Cluster.
-- The `.skr` domain and Seeker Genesis Token lookups always read from mainnet through the public
-  `https://api.mainnet-beta.solana.com` RPC, whichever cluster is selected.
-- The app asks the selected mobile wallet to approve connection, message signing, sign-in, transaction signing, and
-  transaction submission requests.
-- The sign-and-send demo creates a Memo Program transaction with the text entered in the app. It checks the wallet
-  balance for the estimated fee before submitting.
+- Pools are recorded at creation, before anyone knows how they end.
+- `pick.py` checks recorded pools in a fixed shuffled order and keeps those with at least $40,000 of volume in their
+  first day. Nothing is ranked or hand-picked, so winners and losers come through at the rate they really happened.
+- `bake.py` keeps a pool as a round only if its first hour is playable: trades in enough of the 60 minutes, at least
+  $15,000 of volume in the hour, and a high at least 1.5 times the low.
+- Each UTC day has one fixed round, the same for everyone. Once a day is assigned it never changes.
 
-## Learn more
+### What the numbers mean, and their limits
 
-To learn more about developing your project with Expo, look at the following resources:
+- Prices in a round are multiples of the token's first price, so the price itself does not give the token away.
+- A one-minute candle is played as four steps: open, low, high, close for a rising minute; open, high, low, close for a
+  falling one. The true order inside a minute is not known from candles.
+- Every buy and every sell costs 1%. Real costs on a new pool (price impact, failed transactions, bots) are often worse.
+  A result here is an upper bound on what the same thumb would have earned.
+- Rounds leave out pools that barely traded. Most new pools are like that, so the set is more eventful than a typical
+  launch, not a fair sample of all launches.
+- "Still trading today" means at least $5,000 of liquidity and $1,000 of volume in the last 24 hours when the round was
+  baked.
+- This is practice with pretend money. It is not advice and it does not predict anything.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Solana documentation](https://solana.com/docs): Learn how to build on Solana.
-- [Solana Kit documentation](https://www.solanakit.com/): Learn how to use the JavaScript SDK for Solana.
-- [Uniwind documentation](https://uniwind.dev/): Learn how to style your app with Tailwind CSS.
-- [Wallet UI documentation](https://wallet-ui.dev/): Learn how to build wallet-enabled Solana apps on web and mobile.
+## Solana
+
+<!-- SOLANA -->
+
+## Build it yourself
+
+Requirements: Node 22, JDK 17, Android SDK.
+
+```bash
+npm install
+npm test                 # game rules: 1% costs, candle path, daily pick, report, share strip
+npx expo prebuild --platform android
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+# APK: android/app/build/outputs/apk/release/app-release.apk
+```
+
+For development with a device attached: `npm run android`.
+
+### Bake new rounds
+
+```bash
+cd server
+python3 pick.py path/to/pools.jsonl 2400 >> candidates.jsonl
+python3 bake.py --from candidates.jsonl --limit 80 --bundle ../src/features/rounds/bundled/rounds.json
+python3 bake.py --refresh --bundle ../src/features/rounds/bundled/rounds.json   # later: fill in "24 hours after"
+```
+
+`pools.jsonl` is written by `python3 record.py 40` (polls `new_pools` every few minutes for 40 hours): one JSON line
+per pool. Python 3, standard library only.
+
+## Layout
+
+- `src/features/game/engine/` rules of the game in plain TypeScript, with tests. No React, no network.
+- `src/features/game/` screens: play, round, reveal, record.
+- `src/features/rounds/` the bundled rounds and their loader.
+- `src/features/wallet/`, `src/features/cluster/` wallet connection and network choice (from the Solana Mobile template).
+- `server/` the Python scripts that turn CoinGecko data into rounds.
+
+Started from the Solana Mobile template (`npx solana-mobile@latest create`, `expo-kit-wallet`): Expo, React Native,
+`@solana/kit`, `@wallet-ui/react-native-kit` (Mobile Wallet Adapter).
