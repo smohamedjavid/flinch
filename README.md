@@ -33,13 +33,13 @@ you have read it. A daily round takes one minute, standing up.
 
 Every round is real history from the CoinGecko onchain API (GeckoTerminal endpoints). Nothing is simulated.
 
-| Step | Script | Endpoint |
-| --- | --- | --- |
-| Record pools as they are created | `server/record.py` | `/networks/solana/new_pools` |
-| Keep the ones that traded | `server/pick.py` | `/networks/solana/pools/multi/{addresses}` |
-| First hour, minute by minute | `server/bake.py` | `/networks/solana/pools/{pool}/ohlcv/minute` |
-| Price 6, 24 and 48 hours later | `server/bake.py` | `/networks/solana/pools/{pool}/ohlcv/hour` |
-| Token name, exchange, liquidity and volume today | `server/bake.py` | `/networks/solana/pools/{pool}` |
+| Step                                             | Script             | Endpoint                                     |
+| ------------------------------------------------ | ------------------ | -------------------------------------------- |
+| Record pools as they are created                 | `server/record.py` | `/networks/solana/new_pools`                 |
+| Keep the ones that traded                        | `server/pick.py`   | `/networks/solana/pools/multi/{addresses}`   |
+| First hour, minute by minute                     | `server/bake.py`   | `/networks/solana/pools/{pool}/ohlcv/minute` |
+| Price 6, 24 and 48 hours later                   | `server/bake.py`   | `/networks/solana/pools/{pool}/ohlcv/hour`   |
+| Token name, exchange, liquidity and volume today | `server/bake.py`   | `/networks/solana/pools/{pool}`              |
 
 The phone never calls CoinGecko. The scripts run on a computer and write small JSON files, which ship inside the app.
 Playing costs no API credits, and an API key, if one is used, never leaves the machine that runs the scripts
@@ -53,6 +53,9 @@ Playing costs no API credits, and an API key, if one is used, never leaves the m
 - `bake.py` keeps a pool as a round only if its first hour is playable: trades in enough of the 60 minutes, at least
   $15,000 of volume in the hour, and a high at least 1.5 times the low.
 - Each UTC day has one fixed round, the same for everyone. Once a day is assigned it never changes.
+
+This build ships 157 rounds from pools created on 14 December 2026. When they were baked, 18 of the 157 tokens were
+still trading. In 57% of them the first hour ended above twice the first price; in 23% it ended below it.
 
 ### What the numbers mean, and their limits
 
@@ -69,7 +72,35 @@ Playing costs no API credits, and an API key, if one is used, never leaves the m
 
 ## Solana
 
-<!-- SOLANA -->
+The game plays with no wallet. A wallet adds two things, both on the reveal screen, both only when you press the button.
+
+**Sign this result.** The wallet signs a short text that lists your buys and sells for the round. It is a message
+signature: free, nothing moves, and it works with an empty wallet. The result then shows "Signed by" your `.skr` name
+or address.
+
+**Post to today's board.** One transaction with a single Memo instruction, paid by your wallet (a network fee of about
+0.000005 SOL). The memo is the same text:
+
+```
+flinch:1:2026-12-15:7xKXtg2C:d:ya.43t,6y0.dpt,n5d.vtu,144g.1aao
+        date       pool      daily  buy.sell times in milliseconds, base 36
+```
+
+- The transaction carries one extra read-only address derived from the date (sha-256 of `flinch:board:v1:<date>`).
+  Nobody holds a key for it. It only tags the transaction, so the whole day's board is one
+  `getSignaturesForAddress` call. There is no server and no database.
+- A post is a replay, not a claim. The board ignores any number a post might state and recomputes every result on the
+  phone from the buy and sell times and the public round data, with the same code that runs the game.
+- What it cannot do: tell whether someone had seen the chart before playing. The board says so on screen.
+- It uses the original Memo program (`Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo`), because the current one rejects
+  an account that does not sign.
+
+The app follows the network chosen in Settings and starts on devnet. Devnet's built-in faucet is closed, so "Get test
+SOL" falls back to a link to faucet.solana.com with your address ready to copy. Mainnet needs an RPC address added in
+Settings first (a limit of the template).
+
+On a Seeker the Wallet tab also shows your `.skr` name and whether the Seeker Genesis Token is in the wallet (read from
+mainnet).
 
 ## Build it yourself
 
