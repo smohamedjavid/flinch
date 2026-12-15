@@ -1,9 +1,7 @@
 # Flinch
 
-<!-- LEAD: fill these two lines before submitting
-APK: (link to the release)
-Video, 3 minutes: (link)
--->
+**APK:** [flinch-1.0.0.apk](https://github.com/smohamedjavid/flinch/releases/download/v1.0.0/flinch-1.0.0.apk) (Android, sideload; [release page](https://github.com/smohamedjavid/flinch/releases/tag/v1.0.0))
+<!-- VIDEO: (link) -->
 
 | A round: hold to buy, lift to sell | The reveal | Play it blind |
 |---|---|---|
