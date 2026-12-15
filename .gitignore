@@ -47,3 +47,7 @@ server/*.log
 server/tried.json
 server/candidates*.jsonl
 server/__pycache__/
+
+# local tooling
+.claude/
+.agents/
