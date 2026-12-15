@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import Svg, { Line, Path } from 'react-native-svg'
+import Svg, { Circle, Line, Path } from 'react-native-svg'
 
 import { ROUND_MS } from '../engine/constants'
 import type { PathPoint } from '../engine/playback'
@@ -22,7 +22,7 @@ interface Props {
   marks?: number[]
 }
 
-/** The tape: a trace on paper, with a yellow band under the line wherever the player held. */
+/** The tape: a trace on glass, with a Pressure band under the line wherever the player held. */
 export function TapeChart({ width, height, candles, points, domain, holds, entries = [], marks = [] }: Props) {
   const p = usePalette()
   if (width <= 0 || height <= 0 || points.length === 0) return <View style={{ width, height }} />
@@ -42,7 +42,7 @@ export function TapeChart({ width, height, candles, points, domain, holds, entri
           x2={width}
           y1={yOf(f, e.price)}
           y2={yOf(f, e.price)}
-          stroke={p.isDark ? p.held : p.fg}
+          stroke={p.fg}
           strokeWidth={1.5}
           strokeDasharray="6 4"
         />
@@ -62,18 +62,18 @@ export function TapeChart({ width, height, candles, points, domain, holds, entri
       <Path
         d={linePath(f, points)}
         stroke={p.fg}
-        strokeWidth={2.25}
+        strokeWidth={2.5}
         fill="none"
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <Line
-        x1={xOf(f, last.t)}
-        x2={xOf(f, last.t)}
-        y1={yOf(f, last.price) - 5}
-        y2={yOf(f, last.price) + 5}
-        stroke={p.fg}
-        strokeWidth={3}
+      <Circle
+        cx={Math.min(xOf(f, last.t), width - 8)}
+        cy={yOf(f, last.price)}
+        r={6}
+        fill={p.fg}
+        stroke={p.bg}
+        strokeWidth={2}
       />
     </Svg>
   )

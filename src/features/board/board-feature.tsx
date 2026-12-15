@@ -115,11 +115,11 @@ export function BoardFeature() {
 
   return (
     <Screen>
-      <Heading size={48}>Board</Heading>
+      <Heading size={52}>Board</Heading>
       <Row>
         <Body>{date === today ? "Today's token" : shortDate(date)}</Body>
         <Body muted>
-          {date} UTC · {cluster.label}
+          {date} UTC, {cluster.label}
         </Body>
       </Row>
       <Row style={{ gap: 12 }}>
@@ -141,7 +141,7 @@ export function BoardFeature() {
       ) : query.isError ? (
         <View style={{ gap: 10 }}>
           <Body>Could not read the board. Check the connection and try again.</Body>
-          <Body muted style={{ fontSize: 12 }}>
+          <Body muted style={{ fontSize: 14 }}>
             {query.error instanceof Error ? query.error.message.split('\n')[0] : 'Network or RPC error.'}
           </Body>
           <Button label="Try again" onPress={() => void query.refetch()} />
@@ -214,7 +214,7 @@ function BoardLine({ rank, row, mine, url }: { rank: number; row: BoardRow; mine
         <View style={{ flex: 1 }}>
           <Body>
             {label}
-            {mine ? ' · yours' : ''}
+            {mine ? ', yours' : ''}
           </Body>
         </View>
         <Num size={16}>{dollars(row.cash)}</Num>
@@ -262,8 +262,8 @@ function CheckSigned() {
           borderColor: p.fg,
           padding: 10,
           color: p.fg,
-          fontFamily: fonts.mono,
-          fontSize: 12,
+          fontFamily: fonts.body,
+          fontSize: 14,
           textAlignVertical: 'top',
         }}
       />

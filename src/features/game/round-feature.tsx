@@ -14,6 +14,7 @@ import { holdGainPct, valueAt } from './engine/wallet'
 import type { Round, RoundMode } from './engine/types'
 import { fonts, usePalette } from './ui/palette'
 import type { Hold } from './ui/chart-geometry'
+import { HoldPad } from './ui/hold-pad'
 import { TapeChart } from './ui/tape-chart'
 import { BlindIntro } from './blind-intro'
 import { Button, Credit, Body, Heading, Screen } from './ui/ui'
@@ -37,9 +38,6 @@ function pickRound(mode: RoundMode): Pick {
   })
   return { round: rounds.find((r) => r.pool === pool) ?? null, dateUtc }
 }
-
-// A finger that drifts while holding must not count as a release.
-const KEEP_HOLDING = { top: 2000, bottom: 2000, left: 2000, right: 2000 }
 
 export function RoundFeature({ mode }: { mode: 'daily' | 'practice' }) {
   const { blind } = useLocalSearchParams<{ blind?: string }>()
@@ -150,10 +148,21 @@ function RoundScreen({ round, mode, dateUtc }: { round: Round; mode: RoundMode; 
     )
   }
 
+  const heldSeconds = wallet.openBuy ? Math.max(0, Math.floor((elapsedMs - wallet.openBuy.ms) / 1000)) : 0
+
   return (
-    <View style={{ flex: 1, backgroundColor: p.bg, paddingTop: insets.top + 8 }}>
+    <View style={{ flex: 1, backgroundColor: p.bg, paddingTop: insets.top }}>
+      <View style={{ height: 6, backgroundColor: p.rule }}>
+        <View
+          style={{
+            height: 6,
+            width: `${Math.min(100, (elapsedMs / 60000) * 100)}%`,
+            backgroundColor: holding ? p.held : p.fg,
+          }}
+        />
+      </View>
       <View style={{ flex: 55 }}>
-        <View style={{ paddingHorizontal: 20, gap: 2 }}>
+        <View style={{ paddingHorizontal: 20, gap: 0 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Pressable
               accessibilityRole="button"
@@ -161,22 +170,26 @@ function RoundScreen({ round, mode, dateUtc }: { round: Round; mode: RoundMode; 
               onPress={askLeave}
               style={{ minHeight: 48, minWidth: 48, justifyContent: 'center' }}
             >
-              <Body muted>Quit</Body>
+              <Text
+                style={{ color: p.muted, fontFamily: fonts.bodyStrong, fontSize: 16, textDecorationLine: 'underline' }}
+              >
+                Quit
+              </Text>
             </Pressable>
-            <Text style={{ color: p.fg, fontFamily: fonts.monoMedium, fontSize: 14 }}>
+            <Text style={{ color: p.fg, fontFamily: fonts.bodyStrong, fontSize: 16 }}>
               {countdown > 0 ? 'Get ready' : `minute ${minute} of 60`}
             </Text>
           </View>
           {blind ? null : (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-              <Text style={{ color: p.fg, fontFamily: fonts.display, fontSize: 64, lineHeight: 64 }}>
+              <Text style={{ color: p.fg, fontFamily: fonts.display, fontSize: 76, lineHeight: 80, letterSpacing: -2 }}>
                 {multiple(price)}
               </Text>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ color: p.fg, fontFamily: fonts.monoMedium, fontSize: 18 }}>
+              <View style={{ alignItems: 'flex-end', paddingBottom: 8 }}>
+                <Text style={{ color: p.fg, fontFamily: fonts.bodyHeavy, fontSize: 24 }}>
                   {dollars(valueAt(wallet, price))}
                 </Text>
-                <Text style={{ color: p.muted, fontFamily: fonts.mono, fontSize: 13 }}>
+                <Text style={{ color: p.muted, fontFamily: fonts.body, fontSize: 14 }}>
                   {gain !== null
                     ? `this hold ${signedPct(gain)}`
                     : lastTrade
@@ -189,7 +202,7 @@ function RoundScreen({ round, mode, dateUtc }: { round: Round; mode: RoundMode; 
         </View>
         {blind ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-            <Text style={{ color: p.fg, fontFamily: fonts.display, fontSize: 140, lineHeight: 140 }}>
+            <Text style={{ color: p.fg, fontFamily: fonts.display, fontSize: 150, lineHeight: 160 }}>
               {countdown > 0 ? countdown : minute}
             </Text>
             <Body muted>{countdown > 0 ? 'Get ready' : 'No chart. Feel it.'}</Body>
@@ -210,43 +223,26 @@ function RoundScreen({ round, mode, dateUtc }: { round: Round; mode: RoundMode; 
                 style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}
                 pointerEvents="none"
               >
-                <Text style={{ color: p.fg, fontFamily: fonts.display, fontSize: 140 }}>{countdown}</Text>
+                <Text style={{ color: p.fg, fontFamily: fonts.display, fontSize: 150 }}>{countdown}</Text>
               </View>
             )}
           </View>
         )}
-        <View style={{ paddingHorizontal: 20, paddingVertical: 4 }}>
+        <View style={{ paddingHorizontal: 20, paddingVertical: 6 }}>
           <Credit />
         </View>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={holding ? 'Holding. Lift to sell' : 'Hold to buy'}
-        disabled={!playing}
+      <HoldPad
+        holding={holding}
+        playing={playing}
+        done={state.done}
+        countdown={countdown}
+        heldSeconds={heldSeconds}
+        reduceMotion={reduceMotion}
         onPressIn={hold}
         onPressOut={release}
-        pressRetentionOffset={KEEP_HOLDING}
-        hitSlop={0}
-        android_disableSound
-        style={{
-          flex: 45,
-          marginHorizontal: 20,
-          marginBottom: insets.bottom + 16,
-          borderWidth: 3,
-          borderColor: p.fg,
-          backgroundColor: holding ? p.held : 'transparent',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 6,
-        }}
-      >
-        <Text style={{ color: holding ? p.onHeld : p.fg, fontFamily: fonts.display, fontSize: 48 }}>
-          {state.done ? 'Round over' : countdown > 0 ? 'Get ready' : holding ? 'Holding' : 'Hold to buy'}
-        </Text>
-        <Text style={{ color: holding ? p.onHeld : p.muted, fontFamily: fonts.mono, fontSize: 14 }}>
-          {holding ? 'Lift to sell' : playing ? 'Press and keep your thumb down' : ' '}
-        </Text>
-      </Pressable>
+        bottomInset={insets.bottom}
+      />
     </View>
   )
 }

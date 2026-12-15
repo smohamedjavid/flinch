@@ -31,22 +31,41 @@ export function Screen({
   )
 }
 
-export function Heading({ children, size = 40 }: PropsWithChildren<{ size?: number }>) {
+export function Heading({ children, size = 36 }: PropsWithChildren<{ size?: number }>) {
   const p = usePalette()
   return (
     <Text
       accessibilityRole="header"
-      style={{ color: p.fg, fontFamily: fonts.display, fontSize: size, lineHeight: size * 1.05 }}
+      style={{
+        color: p.fg,
+        fontFamily: fonts.display,
+        fontSize: size,
+        lineHeight: size * 1.04,
+        letterSpacing: -size * 0.02,
+      }}
     >
       {children}
     </Text>
   )
 }
 
+/** A section title inside a screen: a plain heavy sentence, set off by a short heavy bar. */
+export function Section({ children }: PropsWithChildren) {
+  const p = usePalette()
+  return (
+    <View style={{ gap: 10, marginTop: 8 }}>
+      <View style={{ height: 4, width: 36, backgroundColor: p.held }} />
+      <Text accessibilityRole="header" style={{ color: p.fg, fontFamily: fonts.bodyHeavy, fontSize: 22 }}>
+        {children}
+      </Text>
+    </View>
+  )
+}
+
 export function Body({ children, muted, style }: PropsWithChildren<{ muted?: boolean; style?: StyleProp<TextStyle> }>) {
   const p = usePalette()
   return (
-    <Text style={[{ color: muted ? p.muted : p.fg, fontFamily: fonts.mono, fontSize: 14, lineHeight: 21 }, style]}>
+    <Text style={[{ color: muted ? p.muted : p.fg, fontFamily: fonts.body, fontSize: 16, lineHeight: 24 }, style]}>
       {children}
     </Text>
   )
@@ -60,17 +79,21 @@ export function Num({
 }: PropsWithChildren<{ size?: number; muted?: boolean; style?: StyleProp<TextStyle> }>) {
   const p = usePalette()
   return (
-    <Text style={[{ color: muted ? p.muted : p.fg, fontFamily: fonts.monoMedium, fontSize: size }, style]}>
+    <Text style={[{ color: muted ? p.muted : p.fg, fontFamily: fonts.bodyHeavy, fontSize: size }, style]}>
       {children}
     </Text>
   )
 }
 
-export function Rule() {
+export function Rule({ heavy }: { heavy?: boolean }) {
   const p = usePalette()
-  return <View style={{ height: 1, backgroundColor: p.rule }} />
+  return <View style={{ height: heavy ? 2 : 1, backgroundColor: heavy ? p.fg : p.rule }} />
 }
 
+/**
+ * Solid buttons are keycaps: a Deep face with a Pressure edge underneath that sinks when pressed.
+ * Outline buttons are a frame that fills when pressed.
+ */
 export function Button({
   label,
   onPress,
@@ -90,18 +113,42 @@ export function Button({
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: 52,
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingHorizontal: 20,
-        borderWidth: 2,
-        borderColor: p.fg,
-        backgroundColor: solid ? p.fg : 'transparent',
-        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
-      })}
+      style={({ pressed }) => {
+        const common = {
+          minHeight: 56,
+          justifyContent: 'center' as const,
+          alignItems: 'center' as const,
+          paddingHorizontal: 20,
+          opacity: disabled ? 0.4 : 1,
+        }
+        if (solid) {
+          return {
+            ...common,
+            backgroundColor: p.fg,
+            borderBottomWidth: pressed ? 2 : 6,
+            borderBottomColor: p.held,
+            marginTop: pressed ? 4 : 0,
+          }
+        }
+        return {
+          ...common,
+          borderWidth: 2,
+          borderColor: p.fg,
+          backgroundColor: pressed ? p.fg : 'transparent',
+        }
+      }}
     >
-      <Text style={{ fontFamily: fonts.monoMedium, fontSize: 16, color: solid ? p.bg : p.fg }}>{label}</Text>
+      {({ pressed }) => (
+        <Text
+          style={{
+            fontFamily: fonts.bodyHeavy,
+            fontSize: 17,
+            color: solid || pressed ? p.bg : p.fg,
+          }}
+        >
+          {label}
+        </Text>
+      )}
     </Pressable>
   )
 }
@@ -116,7 +163,7 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
       onPress={onPress}
       style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' }}
     >
-      <Text style={{ color: p.fg, fontFamily: fonts.monoMedium, fontSize: 14, textDecorationLine: 'underline' }}>
+      <Text style={{ color: p.fg, fontFamily: fonts.bodyStrong, fontSize: 16, textDecorationLine: 'underline' }}>
         {label}
       </Text>
     </Pressable>
@@ -126,7 +173,7 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
 /** Hackathon rule: every screen that shows round data carries this line. */
 export function Credit() {
   return (
-    <Body muted style={{ fontSize: 12 }}>
+    <Body muted style={{ fontSize: 13, lineHeight: 18 }}>
       Data by CoinGecko API
     </Body>
   )

@@ -20,7 +20,7 @@ Data by CoinGecko API.
 
 1. Install the APK on an Android phone (built for arm64; a Seeker works, so does any recent Android phone).
 2. Open Flinch and press **Play today's token**. No account, no wallet and no network are needed to play.
-3. Hold the big pad to buy with all of your $100 of pretend cash. Lift to sell. The pad turns yellow while you hold and
+3. Hold the big pad to buy with all of your $100 of pretend cash. Lift to sell. The pad turns red while you hold and
    the phone ticks on every candle.
 4. After 60 seconds you get the reveal: the token's name, where it launched, where its price stood 6 and 24 hours
    after launch (a dash where the token was not that old when the data was checked), its liquidity and volume, the

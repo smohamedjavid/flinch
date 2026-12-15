@@ -5,7 +5,7 @@ import { fonts } from '@/features/game/ui/palette'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
 export default function TabsLayout() {
-  const { backgroundColor, foregroundColor, mutedColor, isDark } = useTheme()
+  const { backgroundColor, foregroundColor, mutedColor } = useTheme()
 
   return (
     <Tabs
@@ -15,10 +15,12 @@ export default function TabsLayout() {
         tabBarActiveTintColor: foregroundColor,
         tabBarHideOnKeyboard: true,
         tabBarInactiveTintColor: mutedColor,
-        tabBarLabelStyle: { fontFamily: fonts.mono, fontSize: 12 },
+        tabBarLabelStyle: { fontFamily: fonts.bodyStrong, fontSize: 13 },
         tabBarStyle: {
           backgroundColor,
-          borderTopColor: isDark ? 'rgba(238,240,236,0.22)' : 'rgba(21,24,29,0.2)',
+          borderTopColor: foregroundColor,
+          borderTopWidth: 2,
+          elevation: 0,
         },
       }}
     >

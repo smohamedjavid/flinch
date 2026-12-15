@@ -257,7 +257,7 @@ function PostSection({ result, account, isToday }: { result: RoundResult; accoun
             Your wallet needs about 0.0009 test SOL on Devnet to post. Test SOL is free: open faucet.solana.com, choose
             Devnet, paste the address below, then come back here.
           </Body>
-          <Text selectable style={{ color: p.fg, fontFamily: fonts.mono, fontSize: 12 }}>
+          <Text selectable style={{ color: p.fg, fontFamily: fonts.body, fontSize: 13 }}>
             {account.address}
           </Text>
           <Button

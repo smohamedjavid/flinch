@@ -1,7 +1,7 @@
 import { useStore } from '@nanostores/react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Linking, Share, View } from 'react-native'
+import { Linking, Share, Text, View } from 'react-native'
 import type { LayoutChangeEvent } from 'react-native'
 
 import { ResultWalletPanel } from '@/features/board/result-wallet-panel'
@@ -16,12 +16,14 @@ import { liveRows } from './engine/live'
 import { afterRows, aliveLine, revealSentence } from './engine/reveal'
 import { shareText } from './engine/share'
 import { targetDomain } from './ui/chart-geometry'
+import { fonts, usePalette } from './ui/palette'
 import { TapeChart } from './ui/tape-chart'
 import { Body, Button, Credit, Heading, Num, Row, Rule, Screen, TextLink } from './ui/ui'
 
 export function RevealFeature() {
   const { pool, playedAt } = useLocalSearchParams<{ pool: string; playedAt: string }>()
   const router = useRouter()
+  const p = usePalette()
   const results = useStore(resultsStore)
   const catalog = useStore(catalogStore)
   const [width, setWidth] = useState(0)
@@ -60,19 +62,19 @@ export function RevealFeature() {
 
   return (
     <Screen>
-      <View style={{ gap: 4 }}>
+      <View style={{ gap: 6 }}>
         <Body muted>It was</Body>
-        <Heading size={52}>{round.token.name}</Heading>
-        <Num size={16} muted>
+        <Heading size={46}>{round.token.name}</Heading>
+        <Num size={18} muted>
           {round.token.symbol} on {round.dex}
         </Num>
         <Body muted>Launched {launchStamp(round.created)}</Body>
       </View>
 
-      <View onLayout={onLayout} style={{ height: 200 }}>
+      <View onLayout={onLayout} style={{ height: 220, marginHorizontal: -20 }}>
         <TapeChart
           width={width}
-          height={200}
+          height={220}
           candles={round.candles}
           points={points}
           domain={domain}
@@ -80,21 +82,35 @@ export function RevealFeature() {
           marks={marks}
         />
       </View>
-      <Body muted>The whole first hour. Yellow is where you held.</Body>
+      <Body muted>The whole first hour. Red is where you held.</Body>
       {result.mode === 'blind' ? <Body muted>You played this round blind, by feel.</Body> : null}
 
-      <Body>{revealSentence(round)}</Body>
+      <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 2, borderColor: p.fg }}>
+        <Body muted>Your result</Body>
+        <Text style={{ color: p.fg, fontFamily: fonts.display, fontSize: 64, lineHeight: 68, letterSpacing: -2 }}>
+          {dollars(result.finalCash)}
+        </Text>
+        <Row>
+          <Body>Held the whole hour</Body>
+          <Num size={18}>{dollars(result.heldHour)}</Num>
+        </Row>
+        <Row>
+          <Body>Never touched it</Body>
+          <Num size={18}>{dollars(result.neverTouched)}</Num>
+        </Row>
+        <Body muted>Pretend money, real history. Each buy and sell cost 1%.</Body>
+      </View>
 
-      <Rule />
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: 10, paddingTop: 12, borderTopWidth: 2, borderColor: p.fg }}>
+        <Body>{revealSentence(round)}</Body>
         {rows.map((r) => (
           <View key={r.label}>
             <Row>
               <Body>{r.label}</Body>
-              <Num size={16}>{r.value}</Num>
+              <Num size={18}>{r.value}</Num>
             </Row>
             {r.note ? (
-              <Body muted style={{ fontSize: 12 }}>
+              <Body muted style={{ fontSize: 14, lineHeight: 20 }}>
                 {r.note}
               </Body>
             ) : null}
@@ -104,17 +120,18 @@ export function RevealFeature() {
       </View>
       {liveView ? (
         <View style={{ gap: 8 }}>
+          <Rule />
           <Row>
             <Body>Right now</Body>
-            <Num size={16}>{liveView.multiple ?? ''}</Num>
+            <Num size={18}>{liveView.multiple ?? ''}</Num>
           </Row>
           <Row>
             <Body>Liquidity</Body>
-            <Num size={16}>{liveView.liquidity}</Num>
+            <Num size={18}>{liveView.liquidity}</Num>
           </Row>
           <Row>
             <Body>Volume, 24 hours</Body>
-            <Num size={16}>{liveView.volume}</Num>
+            <Num size={18}>{liveView.volume}</Num>
           </Row>
           {liveView.note ? <Body>{liveView.note}</Body> : null}
           <Body muted>{liveView.stamp}</Body>
@@ -126,23 +143,6 @@ export function RevealFeature() {
         label="See this pool on GeckoTerminal"
         onPress={() => void Linking.openURL(poolUrl(round.pool)).catch(() => undefined)}
       />
-
-      <Rule />
-      <View style={{ gap: 8 }}>
-        <Row>
-          <Body>Your result</Body>
-          <Num size={22}>{dollars(result.finalCash)}</Num>
-        </Row>
-        <Row>
-          <Body>Held the whole hour</Body>
-          <Num size={16}>{dollars(result.heldHour)}</Num>
-        </Row>
-        <Row>
-          <Body>Never touched it</Body>
-          <Num size={16}>{dollars(result.neverTouched)}</Num>
-        </Row>
-        <Body muted>Pretend money, real history. Each buy and sell cost 1%.</Body>
-      </View>
 
       <ResultWalletPanel result={result} />
 

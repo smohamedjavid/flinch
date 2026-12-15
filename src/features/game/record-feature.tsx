@@ -7,7 +7,7 @@ import { shortDate } from './engine/share'
 import { behaviourStats } from './engine/stats'
 import { progressLine, reportNote, statSentences } from './engine/stat-text'
 import { usePalette } from './ui/palette'
-import { Body, Credit, Heading, Num, Row, Rule, Screen } from './ui/ui'
+import { Body, Credit, Heading, Num, Row, Screen, Section } from './ui/ui'
 import { useToday } from './use-game-state'
 
 const MODE_LABEL = { daily: "Today's token", practice: 'Practice', blind: 'Played blind' } as const
@@ -22,14 +22,13 @@ export function RecordFeature() {
 
   return (
     <Screen>
-      <Heading size={48}>Record</Heading>
+      <Heading size={52}>Record</Heading>
       <Row>
         <Body>Daily streak</Body>
-        <Num size={24}>{streak}</Num>
+        <Num size={28}>{streak}</Num>
       </Row>
 
-      <Rule />
-      <Heading size={28}>How you play</Heading>
+      <Section>How you play</Section>
       {stats.ready ? (
         <View style={{ gap: 10 }}>
           {sentences.map((s, i) => (
@@ -47,8 +46,7 @@ export function RecordFeature() {
         </Body>
       )}
 
-      <Rule />
-      <Heading size={28}>Rounds</Heading>
+      <Section>Rounds</Section>
       {results.length === 0 ? (
         <Body muted>No rounds played yet.</Body>
       ) : (
@@ -64,10 +62,10 @@ export function RecordFeature() {
                 <Body>
                   {r.token.name} ({r.token.symbol})
                 </Body>
-                <Body muted style={{ fontSize: 12 }}>
-                  {shortDate(r.dateUtc)} · {MODE_LABEL[r.mode]}
+                <Body muted style={{ fontSize: 14, lineHeight: 20 }}>
+                  {shortDate(r.dateUtc)}, {MODE_LABEL[r.mode]}
                 </Body>
-                {r.signature && r.signer ? <SignedBy signer={r.signer} muted style={{ fontSize: 12 }} /> : null}
+                {r.signature && r.signer ? <SignedBy signer={r.signer} muted style={{ fontSize: 14 }} /> : null}
               </View>
               <Num size={16}>{dollars(r.finalCash)}</Num>
             </Row>

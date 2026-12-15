@@ -1,13 +1,17 @@
 import '../global.css'
 
-import { BigShouldersDisplay_800ExtraBold } from '@expo-google-fonts/big-shoulders-display'
-import { IBMPlexMono_400Regular, IBMPlexMono_500Medium, useFonts } from '@expo-google-fonts/ibm-plex-mono'
+import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router/stack'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
 export default function Layout() {
-  const [loaded, error] = useFonts({ BigShouldersDisplay_800ExtraBold, IBMPlexMono_400Regular, IBMPlexMono_500Medium })
+  const [loaded, error] = useFonts({
+    Anybody_900Black: require('../../assets/fonts/Anybody_900Black.ttf'),
+    AtkinsonHyperlegibleNext_400Regular: require('../../assets/fonts/AtkinsonHyperlegibleNext_400Regular.ttf'),
+    AtkinsonHyperlegibleNext_600SemiBold: require('../../assets/fonts/AtkinsonHyperlegibleNext_600SemiBold.ttf'),
+    AtkinsonHyperlegibleNext_800ExtraBold: require('../../assets/fonts/AtkinsonHyperlegibleNext_800ExtraBold.ttf'),
+  })
   // If a font fails to load the app still opens with the system face.
   if (!loaded && !error) return null
   return (

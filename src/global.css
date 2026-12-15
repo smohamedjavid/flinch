@@ -11,19 +11,19 @@
     --field-radius: 0rem;
 
     @variant light {
-      --background: #eef0ec;
-      --foreground: #15181d;
-      --surface: #eef0ec;
-      --accent: #15181d;
-      --accent-foreground: #eef0ec;
+      --background: #d6e4ea;
+      --foreground: #0f1b2d;
+      --surface: #d6e4ea;
+      --accent: #0f1b2d;
+      --accent-foreground: #d6e4ea;
     }
 
     @variant dark {
-      --background: #15181d;
-      --foreground: #eef0ec;
-      --surface: #15181d;
-      --accent: #eef0ec;
-      --accent-foreground: #15181d;
+      --background: #102536;
+      --foreground: #e4eef2;
+      --surface: #102536;
+      --accent: #e4eef2;
+      --accent-foreground: #102536;
     }
   }
 }

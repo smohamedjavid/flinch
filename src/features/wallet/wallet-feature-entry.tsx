@@ -21,7 +21,7 @@ export function WalletFeatureEntry() {
 
   return (
     <Screen>
-      <Heading size={48}>Wallet</Heading>
+      <Heading size={52}>Wallet</Heading>
       {account ? (
         <Connected account={account} onDisconnect={() => void conn.disconnect()} busy={conn.busy} />
       ) : (
