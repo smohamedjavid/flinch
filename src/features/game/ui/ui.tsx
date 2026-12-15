@@ -106,6 +106,23 @@ export function Button({
   )
 }
 
+/** A plain text button: underlined words, no box. */
+export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
+  const p = usePalette()
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' }}
+    >
+      <Text style={{ color: p.fg, fontFamily: fonts.monoMedium, fontSize: 14, textDecorationLine: 'underline' }}>
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
 /** Hackathon rule: every screen that shows round data carries this line. */
 export function Credit() {
   return (

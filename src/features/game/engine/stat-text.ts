@@ -35,3 +35,10 @@ export function statSentences(s: BehaviourStats): string[] {
 export function progressLine(played: number): string {
   return `${Math.min(played, MIN_ROUNDS_FOR_REPORT)} of ${MIN_ROUNDS_FOR_REPORT} rounds so far`
 }
+
+/** What to say under the report, or in place of it: it appears early and gets sharper with more rounds. */
+export function reportNote(played: number): string {
+  return played < MIN_ROUNDS_FOR_REPORT
+    ? `The report shows up at ${MIN_ROUNDS_FOR_REPORT} and gets sharper with more rounds.`
+    : `Based on ${played} ${played === 1 ? 'round' : 'rounds'}. It gets sharper with more rounds.`
+}

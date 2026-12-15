@@ -5,10 +5,12 @@ import { SignedBy } from '@/features/wallet/ui/signed-by'
 import { dollars } from './engine/format'
 import { shortDate } from './engine/share'
 import { behaviourStats } from './engine/stats'
-import { progressLine, statSentences } from './engine/stat-text'
+import { progressLine, reportNote, statSentences } from './engine/stat-text'
 import { usePalette } from './ui/palette'
 import { Body, Credit, Heading, Num, Row, Rule, Screen } from './ui/ui'
 import { useToday } from './use-game-state'
+
+const MODE_LABEL = { daily: "Today's token", practice: 'Practice', blind: 'Played blind' } as const
 
 export function RecordFeature() {
   const router = useRouter()
@@ -16,6 +18,7 @@ export function RecordFeature() {
   const { results, streak } = useToday()
   const stats = behaviourStats(results)
   const sentences = statSentences(stats)
+  const blindCount = results.filter((r) => r.mode === 'blind').length
 
   return (
     <Screen>
@@ -32,9 +35,16 @@ export function RecordFeature() {
           {sentences.map((s, i) => (
             <Body key={i}>{s}</Body>
           ))}
+          <Body muted>
+            {reportNote(stats.rounds)}
+            {blindCount > 0 ? ' Blind rounds are not counted.' : ''}
+          </Body>
         </View>
       ) : (
-        <Body muted>{progressLine(results.length)}. The report shows up at 10.</Body>
+        <Body muted>
+          {progressLine(stats.rounds)}. {reportNote(stats.rounds)}
+          {blindCount > 0 ? ' Blind rounds are not counted.' : ''}
+        </Body>
       )}
 
       <Rule />
@@ -55,7 +65,7 @@ export function RecordFeature() {
                   {r.token.name} ({r.token.symbol})
                 </Body>
                 <Body muted style={{ fontSize: 12 }}>
-                  {shortDate(r.dateUtc)} · {r.mode === 'daily' ? "Today's token" : 'Practice'}
+                  {shortDate(r.dateUtc)} · {MODE_LABEL[r.mode]}
                 </Body>
                 {r.signature && r.signer ? <SignedBy signer={r.signer} muted style={{ fontSize: 12 }} /> : null}
               </View>

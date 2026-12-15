@@ -49,9 +49,6 @@ export default function TabsLayout() {
           title: 'Wallet',
         }}
       />
-      {/* Reached from the Wallet tab. */}
-      <Tabs.Screen name="tools" options={{ href: null, title: 'Tools' }} />
-      <Tabs.Screen name="settings" options={{ href: null, title: 'Settings' }} />
     </Tabs>
   )
 }

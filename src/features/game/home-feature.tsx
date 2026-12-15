@@ -20,7 +20,7 @@ const HOW_TO_PLAY = [
 export function HomeFeature() {
   const router = useRouter()
   const p = usePalette()
-  const { date, round, played, streak } = useToday()
+  const { date, round, played, streak, results } = useToday()
   const haptics = useStore(settingsStore).haptics
   const [help, setHelp] = useState(false)
 
@@ -55,6 +55,7 @@ export function HomeFeature() {
               disabled={!round}
               onPress={() => router.push({ pathname: '/round', params: { mode: 'daily' } })}
             />
+            {results.length === 0 ? <Body muted>Thumb down to buy. Thumb up to sell.</Body> : null}
           </>
         )}
       </View>
@@ -64,6 +65,13 @@ export function HomeFeature() {
         kind="outline"
         disabled={!round}
         onPress={() => router.push({ pathname: '/round', params: { mode: 'practice' } })}
+      />
+
+      <Button
+        label="Play it blind"
+        kind="outline"
+        disabled={!round}
+        onPress={() => router.push({ pathname: '/round', params: { mode: 'practice', blind: '1' } })}
       />
 
       <Button

@@ -1,6 +1,9 @@
 /** [open, high, low, close, volumeUsd], prices as multiples of the round's first price. */
 export type Candle = [number, number, number, number, number]
 
+/** How a round was played. Blind rounds show no chart and no price. Only daily rounds count toward the streak. */
+export type RoundMode = 'daily' | 'practice' | 'blind'
+
 export interface Round {
   version: number
   pool: string
@@ -9,6 +12,11 @@ export interface Round {
   dex: string
   candles: Candle[]
   hour: { end: number; high: number; low: number; volume_usd: number; active_minutes: number }
+  /**
+   * The first price in USD, the one every candle is a multiple of. Lets the live line turn a USD price into a
+   * multiple. Absent in rounds baked before this field existed.
+   */
+  first_price_usd?: number
   after: { h6: number | null; h24: number | null; h48: number | null; now: number | null }
   today: { checked: string; liquidity_usd: number | null; volume_24h_usd: number | null }
 }
@@ -24,8 +32,8 @@ export interface Trade {
 
 export interface RoundResult {
   pool: string
-  mode: 'daily' | 'practice'
-  /** UTC date the round was played, YYYY-MM-DD. */
+  mode: RoundMode
+  /** UTC date the round was started, YYYY-MM-DD. */
   dateUtc: string
   playedAt: number
   finalCash: number
@@ -44,7 +52,9 @@ export interface RoundResult {
   signer?: string
   /** The exact text the wallet signed. */
   signedText?: string
-  /** Transaction signature of the board post. */
+  /** Confirmed board posts, one per network, keyed by cluster id (e.g. "solana:mainnet"). */
+  posts?: Record<string, { tx: string; clusterUrl?: string }>
+  /** Older results only: transaction signature of the single board post. New posts go in `posts`. */
   postTx?: string
   /** Cluster id the post went to, e.g. "solana:devnet". */
   postCluster?: string

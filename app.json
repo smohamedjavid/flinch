@@ -7,7 +7,11 @@
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "package": "com.flinchgame.app",
       "predictiveBackGestureEnabled": false
     },
@@ -46,6 +50,7 @@
     "scheme": "flinch",
     "slug": "flinch",
     "userInterfaceStyle": "automatic",
+    "version": "1.0.0",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"

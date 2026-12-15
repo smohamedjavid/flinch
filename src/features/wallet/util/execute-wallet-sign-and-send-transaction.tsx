@@ -19,6 +19,7 @@ import {
 } from '@solana/kit'
 import { getAddMemoInstruction } from '@solana-program/memo'
 import { assertCanPayTransactionFee } from './assert-can-pay-transaction-fee'
+import { PlainError } from './wallet-errors'
 
 export async function executeWalletSignAndSendTransaction({
   account,
@@ -65,7 +66,7 @@ export async function executeWalletSignAndSendTransaction({
   const signature = getBase58Decoder().decode(signatureBytes)
 
   if (!signature) {
-    throw new Error('Transaction submitted but no signature was returned by the wallet adapter.')
+    throw new PlainError('The wallet did not return the transaction signature. Check the wallet before posting again.')
   }
 
   return signature

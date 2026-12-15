@@ -159,6 +159,9 @@ def bake(pool, hint=None):
         "created": a["pool_created_at"],
         "token": {"name": token.get("name"), "symbol": token.get("symbol"), "address": token.get("address")},
         "dex": dex,
+        # USD price of the first print. Every candle is a multiple of it, so the app can turn a live USD price
+        # into the same kind of multiple. Added after the first bake: older files lack it until --refresh.
+        "first_price_usd": base,
         # Prices are multiples of the first price, so the file does not give the token away by its price.
         # Never zero: a token that goes to nothing still has a price the game can divide by.
         "candles": [[rel(o, base), rel(h, base), rel(l, base), rel(c, base), round(v, 2)] for o, h, l, c, v in rows],

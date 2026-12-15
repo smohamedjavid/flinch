@@ -28,7 +28,9 @@ export interface BehaviourStats {
   soldBottom: number
 }
 
-export function behaviourStats(results: RoundResult[]): BehaviourStats {
+/** Blind rounds are left out: the player could not see the chart, so holds and re-entries say nothing about habits. */
+export function behaviourStats(allResults: RoundResult[]): BehaviourStats {
+  const results = allResults.filter((r) => r.mode !== 'blind')
   const all = results.flatMap((r) => r.trades)
   const hold = (t: Trade) => (t.sellMs - t.buyMs) / 1000
   const below = results.filter((r) => r.endMultiple < 0.5)

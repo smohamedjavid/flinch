@@ -1,6 +1,6 @@
 import { FEE_RATE, ROUND_MS, START_CASH } from './constants'
 import { countSoldBottom } from './stats'
-import type { Candle, Round, RoundResult } from './types'
+import type { Candle, Round, RoundMode, RoundResult } from './types'
 import type { WalletState } from './wallet'
 import { finish } from './wallet'
 
@@ -17,7 +17,7 @@ export function neverTouched(): number {
 export function buildResult(
   round: Round,
   wallet: WalletState,
-  meta: { mode: 'daily' | 'practice'; dateUtc: string; playedAt: number },
+  meta: { mode: RoundMode; dateUtc: string; playedAt: number },
 ): RoundResult {
   const candles: Candle[] = round.candles
   const done = finish(wallet, candles[candles.length - 1][3], ROUND_MS)

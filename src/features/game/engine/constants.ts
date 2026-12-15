@@ -5,4 +5,6 @@ export const STEP_MS = CANDLE_MS / 4
 export const START_CASH = 100
 /** Cost taken on every buy and every sell. */
 export const FEE_RATE = 0.01
-export const MIN_ROUNDS_FOR_REPORT = 10
+export const MIN_ROUNDS_FOR_REPORT = 3
+/** Leaving the app for longer than this ends a round without saving it. */
+export const ABANDON_AFTER_MS = 3000

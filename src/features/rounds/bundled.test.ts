@@ -37,6 +37,16 @@ describe('every bundled round', () => {
     }
   })
 
+  it('has a first price in USD when it has one, and a base58 pool address the live call accepts', () => {
+    for (const r of rounds) {
+      if (r.first_price_usd !== undefined) {
+        expect(Number.isFinite(r.first_price_usd), r.pool).toBe(true)
+        expect(r.first_price_usd, r.pool).toBeGreaterThan(0)
+      }
+      expect(r.pool, r.pool).toMatch(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/)
+    }
+  })
+
   it('has unique pools, and unique 8-character prefixes for the board', () => {
     expect(new Set(rounds.map((r) => r.pool)).size).toBe(rounds.length)
     expect(new Set(rounds.map((r) => r.pool.slice(0, 8))).size).toBe(rounds.length)

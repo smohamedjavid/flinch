@@ -5,6 +5,7 @@ import {
   buildResult,
   buy,
   candleIndexAt,
+  chooseRound,
   countSoldBottom,
   createWallet,
   finish,
@@ -169,9 +170,9 @@ describe('behaviour stats', () => {
     ...over,
   })
 
-  it('needs 10 rounds', () => {
-    expect(behaviourStats(Array.from({ length: 9 }, () => res({}))).ready).toBe(false)
-    expect(behaviourStats(Array.from({ length: 10 }, () => res({}))).ready).toBe(true)
+  it('needs 3 rounds', () => {
+    expect(behaviourStats(Array.from({ length: 2 }, () => res({}))).ready).toBe(false)
+    expect(behaviourStats(Array.from({ length: 3 }, () => res({}))).ready).toBe(true)
   })
   it('averages hold time of losing and winning trades', () => {
     const s = behaviourStats([
@@ -299,6 +300,37 @@ describe('daily and practice picks', () => {
     for (let i = 0; i < 20; i++) expect(pickPractice(pools, ['a', 'b'], () => i / 20)).toBe('c')
     expect(pickPractice(['a'], ['a'])).toBe('a')
   })
+  it('practice never draws an excluded pool, such as the daily one', () => {
+    for (let i = 0; i < 30; i++) expect(pickPractice(pools, [], () => i / 30, ['b'])).not.toBe('b')
+    expect(pickPractice(['a'], [], Math.random, ['a'])).toBeNull()
+    expect(pickPractice(['a', 'b'], ['b'], () => 0, ['a'])).toBe('b')
+  })
+  it('chooses the daily pool for daily, and anything but it for practice and blind', () => {
+    const daily = { '2026-12-15': 'b' }
+    const now = Date.UTC(2026, 11, 15, 1, 0)
+    expect(chooseRound({ mode: 'daily', pools, daily, playedPools: [], nowMs: now })).toEqual({
+      pool: 'b',
+      dateUtc: '2026-12-15',
+    })
+    for (const mode of ['practice', 'blind'] as const) {
+      for (let i = 0; i < 30; i++) {
+        const got = chooseRound({ mode, pools, daily, playedPools: [], nowMs: now, rand: () => i / 30 })
+        expect(got.pool).not.toBe('b')
+        expect(got.dateUtc).toBe('2026-12-15')
+      }
+    }
+  })
+  it('stamps the day the round was chosen, even a second before midnight', () => {
+    const late = Date.UTC(2026, 11, 15, 23, 59, 59)
+    const got = chooseRound({
+      mode: 'daily',
+      pools,
+      daily: { '2026-12-15': 'a', '2026-12-16': 'b' },
+      playedPools: [],
+      nowMs: late,
+    })
+    expect(got).toEqual({ pool: 'a', dateUtc: '2026-12-15' })
+  })
   it('formats UTC dates', () => {
     expect(utcDate(Date.UTC(2026, 11, 14, 23, 59))).toBe('2026-12-14')
   })
@@ -318,10 +350,28 @@ describe('stat sentences', () => {
     soldBottom: 1,
     ...over,
   })
-  it('is empty before 10 rounds and counts progress', async () => {
+  it('is empty before 3 rounds and counts progress', async () => {
     const { statSentences, progressLine } = await import('./index')
     expect(statSentences(stats({ ready: false }))).toEqual([])
-    expect(progressLine(3)).toBe('3 of 10 rounds so far')
+    expect(progressLine(2)).toBe('2 of 3 rounds so far')
+    expect(progressLine(9)).toBe('3 of 3 rounds so far')
+  })
+  it('is ready from the third round, and says it gets sharper', async () => {
+    const { behaviourStats, reportNote } = await import('./index')
+    const r = (mode: RoundResult['mode']) =>
+      ({ mode, trades: [], endMultiple: 1, finalCash: 100, soldBottom: 0 }) as unknown as RoundResult
+    expect(behaviourStats([r('daily'), r('practice')]).ready).toBe(false)
+    expect(behaviourStats([r('daily'), r('practice'), r('practice')]).ready).toBe(true)
+    expect(reportNote(1)).toBe('The report shows up at 3 and gets sharper with more rounds.')
+    expect(reportNote(5)).toBe('Based on 5 rounds. It gets sharper with more rounds.')
+  })
+  it('leaves blind rounds out of the report', async () => {
+    const { behaviourStats } = await import('./index')
+    const r = (mode: RoundResult['mode']) =>
+      ({ mode, trades: [], endMultiple: 1, finalCash: 100, soldBottom: 0 }) as unknown as RoundResult
+    const s = behaviourStats([r('blind'), r('blind'), r('blind'), r('daily')])
+    expect(s.rounds).toBe(1)
+    expect(s.ready).toBe(false)
   })
   it('gives one sentence per stat with its number', async () => {
     const { statSentences } = await import('./index')
