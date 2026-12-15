@@ -1,8 +1,10 @@
 import { useStore } from '@nanostores/react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Linking, Share, Text, View } from 'react-native'
 import type { LayoutChangeEvent } from 'react-native'
+import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 
 import { ResultWalletPanel } from '@/features/board/result-wallet-panel'
 import { poolUrl } from '@/features/rounds/live-pool'
@@ -18,7 +20,55 @@ import { shareText } from './engine/share'
 import { targetDomain } from './ui/chart-geometry'
 import { fonts, usePalette } from './ui/palette'
 import { TapeChart } from './ui/tape-chart'
-import { Body, Button, Credit, Heading, Num, Row, Rule, Screen, TextLink } from './ui/ui'
+import { Body, Button, Credit, Heading, Num, Row, Rule, Screen, TABULAR, TextLink } from './ui/ui'
+import { useReduceMotion } from './ui/use-reduce-motion'
+
+/** Counts a number up from start once, easing out, so the result lands rather than appears. */
+function useCountUp(target: number, from: number, ms: number, skip: boolean): number {
+  const [v, setV] = useState(from)
+  useEffect(() => {
+    if (skip) return
+    let raf = 0
+    const t0 = Date.now()
+    const step = () => {
+      const k = Math.min(1, (Date.now() - t0) / ms)
+      setV(from + (target - from) * (1 - Math.pow(1 - k, 3)))
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [target, from, ms, skip])
+  return skip ? target : v
+}
+
+/** One orchestrated entrance: the blocks of the reveal settle in order, once. */
+function Stagger({ i, skip, children }: { i: number; skip: boolean; children: ReactNode }) {
+  return (
+    <Animated.View
+      entering={
+        skip
+          ? undefined
+          : FadeInDown.delay(250 + i * 110)
+              .springify()
+              .damping(18)
+              .stiffness(160)
+      }
+    >
+      {children}
+    </Animated.View>
+  )
+}
+
+/** The whole hour's trace draws in from the left, like the tape being run back. */
+function ChartWipe({ width, skip, children }: { width: number; skip: boolean; children: ReactNode }) {
+  const k = useSharedValue(skip ? 1 : 0)
+  useEffect(() => {
+    if (width <= 0 || skip) return
+    k.value = withTiming(1, { duration: 1300, easing: Easing.out(Easing.cubic) })
+  }, [width, skip, k])
+  const style = useAnimatedStyle(() => ({ width: Math.max(1, width * k.value) }))
+  return <Animated.View style={[{ height: 220, overflow: 'hidden' }, style]}>{children}</Animated.View>
+}
 
 export function RevealFeature() {
   const { pool, playedAt } = useLocalSearchParams<{ pool: string; playedAt: string }>()
@@ -30,6 +80,8 @@ export function RevealFeature() {
   const result = results.find((r) => r.pool === pool && String(r.playedAt) === playedAt)
   const round = catalog.rounds.find((r) => r.pool === pool)
   const live = useLivePool(round)
+  const reduce = useReduceMotion()
+  const shown = useCountUp(result?.finalCash ?? 0, 100, 1300, reduce)
 
   if (!result || !round) {
     return (
@@ -72,52 +124,63 @@ export function RevealFeature() {
       </View>
 
       <View onLayout={onLayout} style={{ height: 220, marginHorizontal: -20 }}>
-        <TapeChart
-          width={width}
-          height={220}
-          candles={round.candles}
-          points={points}
-          domain={domain}
-          holds={holds}
-          marks={marks}
-        />
+        <ChartWipe width={width} skip={reduce}>
+          <TapeChart
+            width={width}
+            height={220}
+            candles={round.candles}
+            points={points}
+            domain={domain}
+            holds={holds}
+            marks={marks}
+          />
+        </ChartWipe>
       </View>
       <Body muted>The whole first hour. Red is where you held.</Body>
       {result.mode === 'blind' ? <Body muted>You played this round blind, by feel.</Body> : null}
 
-      <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 2, borderColor: p.fg }}>
-        <Body muted>Your result</Body>
-        <Text style={{ color: p.fg, fontFamily: fonts.display, fontSize: 64, lineHeight: 68, letterSpacing: -2 }}>
-          {dollars(result.finalCash)}
-        </Text>
-        <Row>
-          <Body>Held the whole hour</Body>
-          <Num size={18}>{dollars(result.heldHour)}</Num>
-        </Row>
-        <Row>
-          <Body>Never touched it</Body>
-          <Num size={18}>{dollars(result.neverTouched)}</Num>
-        </Row>
-        <Body muted>Pretend money, real history. Each buy and sell cost 1%.</Body>
-      </View>
+      <Stagger i={0} skip={reduce}>
+        <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 2, borderColor: p.fg }}>
+          <Body muted>Your result</Body>
+          <Text
+            style={[
+              { color: p.fg, fontFamily: fonts.display, fontSize: 64, lineHeight: 68, letterSpacing: -2 },
+              TABULAR,
+            ]}
+          >
+            {dollars(shown)}
+          </Text>
+          <Row>
+            <Body>Held the whole hour</Body>
+            <Num size={18}>{dollars(result.heldHour)}</Num>
+          </Row>
+          <Row>
+            <Body>Never touched it</Body>
+            <Num size={18}>{dollars(result.neverTouched)}</Num>
+          </Row>
+          <Body muted>Pretend money, real history. Each buy and sell cost 1%.</Body>
+        </View>
+      </Stagger>
 
-      <View style={{ gap: 10, paddingTop: 12, borderTopWidth: 2, borderColor: p.fg }}>
-        <Body>{revealSentence(round)}</Body>
-        {rows.map((r) => (
-          <View key={r.label}>
-            <Row>
-              <Body>{r.label}</Body>
-              <Num size={18}>{r.value}</Num>
-            </Row>
-            {r.note ? (
-              <Body muted style={{ fontSize: 14, lineHeight: 20 }}>
-                {r.note}
-              </Body>
-            ) : null}
-          </View>
-        ))}
-        <Body muted>Multiples of its first price.</Body>
-      </View>
+      <Stagger i={1} skip={reduce}>
+        <View style={{ gap: 10, paddingTop: 12, borderTopWidth: 2, borderColor: p.fg }}>
+          <Body>{revealSentence(round)}</Body>
+          {rows.map((r) => (
+            <View key={r.label}>
+              <Row>
+                <Body>{r.label}</Body>
+                <Num size={18}>{r.value}</Num>
+              </Row>
+              {r.note ? (
+                <Body muted style={{ fontSize: 14, lineHeight: 20 }}>
+                  {r.note}
+                </Body>
+              ) : null}
+            </View>
+          ))}
+          <Body muted>Multiples of its first price.</Body>
+        </View>
+      </Stagger>
       {liveView ? (
         <View style={{ gap: 8 }}>
           <Rule />

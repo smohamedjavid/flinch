@@ -20,11 +20,16 @@ interface Props {
   entries?: { price: number; fromMs: number }[]
   /** Small ticks at each buy and sell (reveal). */
   marks?: number[]
+  /** Colours for the round screen's in/out states. Defaults to the sheet. */
+  colors?: { fg: string; bg: string; band: string; rule: string }
 }
 
 /** The tape: a trace on glass, with a Pressure band under the line wherever the player held. */
-export function TapeChart({ width, height, candles, points, domain, holds, entries = [], marks = [] }: Props) {
-  const p = usePalette()
+export function TapeChart({ width, height, candles, points, domain, holds, entries = [], marks = [], colors }: Props) {
+  const pal = usePalette()
+  const p = colors
+    ? { ...colors, held: colors.band, isDark: false }
+    : { fg: pal.fg, bg: pal.bg, held: pal.held, rule: pal.rule, isDark: pal.isDark }
   if (width <= 0 || height <= 0 || points.length === 0) return <View style={{ width, height }} />
   const f = { width, height, domain, xMaxMs: ROUND_MS }
   const last = points[points.length - 1]

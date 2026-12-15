@@ -1,9 +1,15 @@
+import { useEffect, useState } from 'react'
 import type { PropsWithChildren, ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { fonts, usePalette } from './palette'
+import { fonts, SPRING_PRESS, usePalette } from './palette'
+import { useReduceMotion } from './use-reduce-motion'
+
+/** Figures line up in columns. */
+export const TABULAR: TextStyle = { fontVariant: ['tabular-nums'] }
 
 export function Screen({
   children,
@@ -79,7 +85,7 @@ export function Num({
 }: PropsWithChildren<{ size?: number; muted?: boolean; style?: StyleProp<TextStyle> }>) {
   const p = usePalette()
   return (
-    <Text style={[{ color: muted ? p.muted : p.fg, fontFamily: fonts.bodyHeavy, fontSize: size }, style]}>
+    <Text style={[{ color: muted ? p.muted : p.fg, fontFamily: fonts.bodyHeavy, fontSize: size }, TABULAR, style]}>
       {children}
     </Text>
   )
@@ -91,8 +97,92 @@ export function Rule({ heavy }: { heavy?: boolean }) {
 }
 
 /**
- * Solid buttons are keycaps: a Deep face with a Pressure edge underneath that sinks when pressed.
- * Outline buttons are a frame that fills when pressed.
+ * A keycap: a face standing proud of its edge. Pressing sinks the face onto the edge with a spring, so
+ * the edge (the "shadow") collapses. `sunk` holds it down, for a selected tab.
+ */
+export function Keycap({
+  children,
+  onPress,
+  disabled,
+  face,
+  edge,
+  border,
+  rise = 6,
+  radius = 12,
+  sunk = false,
+  accessibilityLabel,
+  accessibilityRole = 'button',
+  selected,
+  style,
+  faceStyle,
+}: {
+  children: ReactNode | ((pressed: boolean) => ReactNode)
+  onPress?: () => void
+  disabled?: boolean
+  face: string
+  edge: string
+  border?: string
+  rise?: number
+  radius?: number
+  sunk?: boolean
+  accessibilityLabel?: string
+  accessibilityRole?: 'button' | 'tab'
+  selected?: boolean
+  style?: StyleProp<ViewStyle>
+  faceStyle?: StyleProp<ViewStyle>
+}) {
+  const reduce = useReduceMotion()
+  const [pressed, setPressed] = useState(false)
+  const down = useSharedValue(sunk ? 1 : 0)
+  useEffect(() => {
+    const to = sunk || pressed ? 1 : 0
+    down.value = reduce ? to : withSpring(to, SPRING_PRESS)
+  }, [sunk, pressed, reduce, down])
+  const faceAnim = useAnimatedStyle(() => ({ transform: [{ translateY: down.value * (rise - 1) }] }))
+  return (
+    <Pressable
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: !!disabled, selected }}
+      disabled={disabled}
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={[{ paddingBottom: rise, opacity: disabled ? 0.4 : 1 }, style]}
+    >
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: rise,
+          bottom: 0,
+          borderRadius: radius,
+          backgroundColor: edge,
+        }}
+      />
+      <Animated.View
+        style={[
+          {
+            flexGrow: 1,
+            borderRadius: radius,
+            backgroundColor: face,
+            borderWidth: border ? 2 : 0,
+            borderColor: border,
+          },
+          faceStyle,
+          faceAnim,
+        ]}
+      >
+        {typeof children === 'function' ? children(pressed) : children}
+      </Animated.View>
+    </Pressable>
+  )
+}
+
+/**
+ * Primary buttons are ink keycaps on a Pressure edge. Secondary ones are sheet-coloured keycaps with an
+ * ink rim and ink edge. Both sink when pressed.
  */
 export function Button({
   label,
@@ -108,48 +198,18 @@ export function Button({
   const p = usePalette()
   const solid = kind === 'solid'
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Keycap
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => {
-        const common = {
-          minHeight: 56,
-          justifyContent: 'center' as const,
-          alignItems: 'center' as const,
-          paddingHorizontal: 20,
-          opacity: disabled ? 0.4 : 1,
-        }
-        if (solid) {
-          return {
-            ...common,
-            backgroundColor: p.fg,
-            borderBottomWidth: pressed ? 2 : 6,
-            borderBottomColor: p.held,
-            marginTop: pressed ? 4 : 0,
-          }
-        }
-        return {
-          ...common,
-          borderWidth: 2,
-          borderColor: p.fg,
-          backgroundColor: pressed ? p.fg : 'transparent',
-        }
-      }}
+      face={solid ? p.fg : p.bg}
+      edge={solid ? p.held : p.fg}
+      border={solid ? undefined : p.fg}
+      rise={solid ? 6 : 4}
+      faceStyle={{ minHeight: 54, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 }}
     >
-      {({ pressed }) => (
-        <Text
-          style={{
-            fontFamily: fonts.bodyHeavy,
-            fontSize: 17,
-            color: solid || pressed ? p.bg : p.fg,
-          }}
-        >
-          {label}
-        </Text>
-      )}
-    </Pressable>
+      <Text style={{ fontFamily: fonts.bodyHeavy, fontSize: 17, color: solid ? p.bg : p.fg }}>{label}</Text>
+    </Keycap>
   )
 }
 
@@ -171,9 +231,9 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
 }
 
 /** Hackathon rule: every screen that shows round data carries this line. */
-export function Credit() {
+export function Credit({ color }: { color?: string }) {
   return (
-    <Body muted style={{ fontSize: 13, lineHeight: 18 }}>
+    <Body muted style={[{ fontSize: 13, lineHeight: 18 }, color ? { color } : null]}>
       Data by CoinGecko API
     </Body>
   )

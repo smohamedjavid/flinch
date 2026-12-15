@@ -1,13 +1,14 @@
 import { useStore } from '@nanostores/react'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { Modal, Pressable, Switch, Text, View } from 'react-native'
 
 import { setHaptics, settingsStore } from './data-access/settings-store'
 import { dollars } from './engine/format'
 import { fonts, usePalette } from './ui/palette'
-import { Body, Button, Credit, Heading, Row, Screen } from './ui/ui'
+import { Icon } from './ui/icons'
+import type { IconName } from './ui/icons'
+import { Body, Button, Credit, Heading, Keycap, Row, Screen, TABULAR } from './ui/ui'
 import { useToday } from './use-game-state'
 
 const HOW_TO_PLAY = [
@@ -21,11 +22,13 @@ const HOW_TO_PLAY = [
 function MenuRow({
   label,
   hint,
+  icon,
   onPress,
   disabled,
 }: {
   label: string
   hint?: string
+  icon: IconName
   onPress: () => void
   disabled?: boolean
 }) {
@@ -40,8 +43,7 @@ function MenuRow({
         minHeight: 64,
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
+        gap: 16,
         paddingHorizontal: 4,
         borderBottomWidth: 1,
         borderColor: p.rule,
@@ -51,16 +53,41 @@ function MenuRow({
     >
       {({ pressed }) => (
         <>
+          <Icon name={icon} color={pressed ? p.onHeld : p.fg} size={26} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: pressed ? p.onHeld : p.fg, fontFamily: fonts.bodyHeavy, fontSize: 20 }}>{label}</Text>
+            <Text style={{ color: pressed ? p.onHeld : p.fg, fontFamily: fonts.bodyHeavy, fontSize: 19 }}>{label}</Text>
             {hint ? (
               <Text style={{ color: pressed ? p.onHeld : p.muted, fontFamily: fonts.body, fontSize: 14 }}>{hint}</Text>
             ) : null}
           </View>
-          <Ionicons name="chevron-forward" size={22} color={pressed ? p.onHeld : p.fg} />
+          <Icon name="next" color={pressed ? p.onHeld : p.fg} size={20} />
         </>
       )}
     </Pressable>
+  )
+}
+
+/** Faint contour rings in the hero's corner, the same marks the hold pad leaves under a thumb. */
+function Contours({ color }: { color: string }) {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', right: -70, bottom: -70, width: 240, height: 240 }}>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <View
+          key={i}
+          style={{
+            position: 'absolute',
+            top: i * 22,
+            left: i * 22,
+            right: i * 22,
+            bottom: i * 22,
+            borderRadius: 60 - i * 9,
+            borderWidth: 2,
+            borderColor: color,
+            opacity: 0.22,
+          }}
+        />
+      ))}
+    </View>
   )
 }
 
@@ -71,70 +98,95 @@ export function HomeFeature() {
   const haptics = useStore(settingsStore).haptics
   const [help, setHelp] = useState(false)
 
+  const openHero = () => {
+    if (played) {
+      router.push({ pathname: '/reveal', params: { pool: played.pool, playedAt: String(played.playedAt) } })
+    } else {
+      router.push({ pathname: '/round', params: { mode: 'daily' } })
+    }
+  }
+
   return (
     <Screen>
-      <View style={{ gap: 2 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text
           accessibilityRole="header"
-          style={{ color: p.fg, fontFamily: fonts.display, fontSize: 76, lineHeight: 80, letterSpacing: -3 }}
+          style={{ color: p.fg, fontFamily: fonts.display, fontSize: 30, letterSpacing: -1 }}
         >
           Flinch
         </Text>
-        <Body muted>Hold the token with your thumb. Let go to sell.</Body>
+        <Text style={[{ color: p.fg, fontFamily: fonts.bodyStrong, fontSize: 16 }, TABULAR]}>
+          {streak === 1 ? '1 day streak' : `${streak} day streak`}
+        </Text>
       </View>
 
-      <View style={{ gap: 12, paddingTop: 12, borderTopWidth: 2, borderColor: p.fg }}>
-        <Row>
-          <Text style={{ color: p.fg, fontFamily: fonts.bodyHeavy, fontSize: 20 }}>{"Today's token"}</Text>
-          <Body muted>{date} UTC</Body>
-        </Row>
+      <Keycap
+        accessibilityLabel={played ? "See today's reveal" : "Play today's token"}
+        disabled={!played && !round}
+        onPress={openHero}
+        face={p.fg}
+        edge={p.held}
+        rise={14}
+        radius={32}
+        faceStyle={{ minHeight: 280, padding: 24, justifyContent: 'space-between', overflow: 'hidden' }}
+      >
+        <Contours color={p.bg} />
+        <Text style={[{ color: p.bg, fontFamily: fonts.bodyStrong, fontSize: 15 }, TABULAR]}>
+          {"Today's token, "}
+          {date} UTC
+        </Text>
         {played ? (
-          <>
-            <Text style={{ color: p.fg, fontFamily: fonts.display, fontSize: 44, lineHeight: 48, letterSpacing: -1 }}>
+          <View style={{ gap: 6 }}>
+            <Text
+              style={[
+                { color: p.bg, fontFamily: fonts.display, fontSize: 46, lineHeight: 50, letterSpacing: -1.5 },
+                TABULAR,
+              ]}
+            >
               {dollars(100)} to {dollars(played.finalCash)}
             </Text>
-            <Body muted>Played. Held the whole hour would have been {dollars(played.heldHour)}.</Body>
-            <Button
-              label="See the reveal"
-              kind="outline"
-              onPress={() =>
-                router.push({ pathname: '/reveal', params: { pool: played.pool, playedAt: String(played.playedAt) } })
-              }
-            />
-          </>
+            <Text style={{ color: p.bg, fontFamily: fonts.body, fontSize: 16, lineHeight: 22 }}>
+              Held the whole hour: {dollars(played.heldHour)}. Press to see what it was.
+            </Text>
+          </View>
         ) : (
-          <>
-            <Body>Not played yet. Name hidden, 60 seconds.</Body>
-            <Button
-              label="Play today's token"
-              disabled={!round}
-              onPress={() => router.push({ pathname: '/round', params: { mode: 'daily' } })}
-            />
-            {results.length === 0 ? <Body muted>Thumb down to buy. Thumb up to sell.</Body> : null}
-          </>
+          <View style={{ gap: 8 }}>
+            <Text style={{ color: p.bg, fontFamily: fonts.display, fontSize: 58, lineHeight: 58, letterSpacing: -2 }}>
+              Play today
+            </Text>
+            <Text style={{ color: p.bg, fontFamily: fonts.body, fontSize: 16, lineHeight: 22, maxWidth: 260 }}>
+              {results.length === 0
+                ? 'A real first hour in 60 seconds. Thumb down to buy, up to sell.'
+                : 'A real first hour in 60 seconds. Name hidden, one go.'}
+            </Text>
+          </View>
         )}
-      </View>
+      </Keycap>
 
       <View>
         <MenuRow
           label="Practice"
+          hint="Another token, as often as you like"
+          icon="loop"
           disabled={!round}
           onPress={() => router.push({ pathname: '/round', params: { mode: 'practice' } })}
         />
         <MenuRow
           label="Play it blind"
           hint="No chart. Feel it."
+          icon="blind"
           disabled={!round}
           onPress={() => router.push({ pathname: '/round', params: { mode: 'practice', blind: '1' } })}
         />
-        <MenuRow label="See today's board" onPress={() => router.push({ pathname: '/board', params: { date } })} />
-        <MenuRow label="How to play" onPress={() => setHelp(true)} />
+        <MenuRow
+          label="Today's board"
+          hint="Signed results, on Solana"
+          icon="board"
+          onPress={() => router.push({ pathname: '/board', params: { date } })}
+        />
+        <MenuRow label="How to play" icon="help" onPress={() => setHelp(true)} />
       </View>
 
-      <Row style={{ alignItems: 'center' }}>
-        <Body>Daily streak</Body>
-        <Text style={{ color: p.fg, fontFamily: fonts.display, fontSize: 32 }}>{streak}</Text>
-      </Row>
       <Row style={{ alignItems: 'center' }}>
         <Body>Haptics</Body>
         <Switch
