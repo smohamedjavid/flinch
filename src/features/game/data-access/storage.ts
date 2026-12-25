@@ -1,7 +1,4 @@
-import { createMMKV } from 'react-native-mmkv'
-
-/** Results, settings and cached rounds all live in this one store. */
-export const flinchStorage = createMMKV({ id: 'flinch' })
+import { flinchStorage } from '@/lib/flinch-storage'
 
 export function readJson<T>(key: string, fallback: T): T {
   try {
