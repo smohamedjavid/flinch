@@ -148,6 +148,11 @@ Flinch again for that network on the next sign or post. There is no Settings scr
 On a Seeker the Wallet tab also shows your `.skr` name and whether the Seeker Genesis Token is in the wallet (read from
 mainnet).
 
+## Web preview
+
+With Node 22, run `npm ci` and then `npm run web`. Open the local URL Expo prints. Gameplay needs no backend.
+Use Android to test wallet integration and haptics.
+
 ## Build it yourself
 
 Requirements: Node 22, JDK 17, Android SDK.
